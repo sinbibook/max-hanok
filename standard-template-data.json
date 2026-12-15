@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "version": "1.321.0",
-    "generatedAt": "2026-11-10T08:55:45.539903261Z",
+    "version": "1.322.0",
+    "generatedAt": "2026-12-15T09:06:22.860604087Z",
     "templateType": "trip_a",
     "propertyId": "373324d8-f2fb-4cb1-a8b1-9fc3d7796624",
     "homepageId": "7a63a9df-3f9d-4b54-93bc-4d208f8c2b8c"
@@ -2963,6 +2963,9 @@
       "footer": {
         "ruralStayMark": null,
         "ruralStayMarks": [ ]
+      },
+      "externalScripts": {
+        "head": "<script language=\"javascript\" src=\"https://prevent-fraud-click.autodabid.com/pfc.js?pi=RC1-1750727951\" charset=\"utf-8\"></script>"
       }
     }
   }
