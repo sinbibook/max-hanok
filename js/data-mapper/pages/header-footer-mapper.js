@@ -25,6 +25,30 @@
 
 
 
+  // 백오피스가 전달한 실시간 달력 링크가 http(s) URL일 때만 푸터에 노출한다.
+  function mapFooterCalendar(data) {
+    var homepageFields = data && data.homepage && data.homepage.customFields;
+    var fields = homepageFields || (data && data.customFields) || {};
+    var raw = fields.footer && fields.footer.calendarUrl;
+    var value = typeof raw === 'string' ? raw.trim() : '';
+    var valid = false;
+    if (/^https?:\/\//i.test(value)) {
+      try {
+        var parsed = new URL(value);
+        valid = (parsed.protocol === 'http:' || parsed.protocol === 'https:') && !!parsed.hostname;
+      } catch (error) {
+        valid = false;
+      }
+    }
+    document.querySelectorAll('[data-calendar-wrap]').forEach(function (el) {
+      el.style.display = valid ? '' : 'none';
+    });
+    document.querySelectorAll('[data-calendar-link]').forEach(function (el) {
+      if (valid) el.setAttribute('href', value);
+      else el.removeAttribute('href');
+    });
+  }
+
   function HeaderFooterMapper() {
     BaseDataMapper.call(this);
   }
@@ -33,6 +57,7 @@
 
   HeaderFooterMapper.prototype.mapPage = function () {
     this.mapPropertyNames();
+    this.mapHeaderLogo();
     this.mapFavicon();
     this.mapBookingLinks();
     this.mapYbs();
@@ -42,6 +67,7 @@
     this.mapSpecialMenu();
     this.mapPageToggles();
     this.mapFooter();
+    mapFooterCalendar(this.data);
     // SEO: homepage.seo → title + description/keywords + 네이버/구글 사이트 인증 (전 페이지 공통)
     this.updateMetaTags();
   };
@@ -69,6 +95,36 @@
     });
 
     this.fitLogo(nameEn);
+  };
+
+  // MAPPER: pages.index.sections[0].gallery.images[isSelected][0] → [data-header-logo]
+  //         없으면 homepage.images[0].logo[isSelected].url
+  // 원본 헤더가 이미지인 숙소는 크롤러가 원래 색 로고(.logo2)를 gallery 칸에 넣는다. 이 칸을 먼저 읽는다.
+  // A형은 index.gallery 를 안 써서 헤더 로고 칸으로 빌린다.
+  // 로고 칸 파일은 대부분 흰색이라(원본 .logo) 흰 배경(.logo2)에서 안 보인다 → .is-basic-logo 로 어둡게 칠한다.
+  // 로고 한 장을 두 자리에 쓴다: 투명 헤더(.logo)는 CSS 로 흰색 반전, 흰 배경(.logo2)은 원래 색 (E2 방식).
+  // 둘 다 없으면 .has-img 를 떼어 텍스트(숙소영문명) 그대로 둔다.
+  HeaderFooterMapper.prototype.mapHeaderLogo = function () {
+    var index = this.getPages().index;
+    var section = (index && index.sections && index.sections[0]) || {};
+    var logo = this.getSelectedImages((section.gallery || {}).images || [])[0];
+    var headerLogoUrl = logo && logo.url;
+    var url = headerLogoUrl || this.getLogo();
+    var alt = this.getPropertyName();
+
+    document.querySelectorAll('[data-header-logo]').forEach(function (link) {
+      var slot = link.parentNode;
+      link.innerHTML = '';
+      if (slot) {
+        slot.classList.toggle('has-img', !!url);
+        slot.classList.toggle('is-basic-logo', !!url && !headerLogoUrl);
+      }
+      if (!url) return;
+      var img = document.createElement('img');
+      img.src = url;
+      img.alt = alt;
+      link.appendChild(img);
+    });
   };
 
   // 중앙 로고(.logo)는 좌우 메뉴 사이 여백(약 340px)에 들어가야 한다.
@@ -113,10 +169,12 @@
   };
 
   // MAPPER: property.ybsId → [data-ybs-button] (없으면 숨김)
+  // 푸터 「야놀자 YBS」 + 헤더(스크롤 헤더) 버튼 + aside 하단 아이콘 (원본 gagopaps.kr 배치).
+  // 헤더·aside 는 [data-ybs-wrap] 째 숨기고, 값이 있으면 인라인 숨김만 풀어 CSS 가 노출을 정한다.
   HeaderFooterMapper.prototype.mapYbs = function () {
     var ybsId = this.getProperty().ybsId;
     document.querySelectorAll('[data-ybs-button]').forEach(function (el) {
-      var host = el.closest('.privacy') || el;
+      var host = el.closest('[data-ybs-wrap]') || el.closest('.privacy') || el;
       if (!ybsId) {
         host.style.display = 'none';
         return;
@@ -325,35 +383,49 @@
     });
   };
 
-  // MAPPER: customFields.footer.ruralStayMark → [data-footer-rural-stay-mark] / 로고 → [data-footer-logo]
-  // 농어촌민박사업자 이미지가 있을 때만 이미지 줄을 노출하고, 그 줄에 로고(있으면)와 함께 둔다.
-  // 없으면 줄째 숨겨 기존 푸터와 같다. 프리뷰는 같은 페이지에서 다시 매핑하므로 매번 표시 상태를 되돌린다.
+  // MAPPER: customFields.footer.ruralStayMark → [data-footer-rural-stay-mark] (푸터 맨 위, 전화번호 위)
+  //         로고 → [data-footer-logo] (주소 아래)
+  // 농어촌민박사업자 이미지가 있을 때만 두 영역을 노출한다. 로고는 로고가 있을 때만.
+  // 없으면 모두 숨겨 기존 푸터와 같다. 프리뷰는 같은 페이지에서 다시 매핑하므로 매번 표시 상태를 되돌린다.
   HeaderFooterMapper.prototype.mapFooterMarks = function () {
     var footer = this.getCustomFields().footer || {};
-    var mark = footer.ruralStayMark;
-    var markUrl = mark && mark.url ? String(mark.url) : '';
+    var footerMarks = footer;
+    var marks = Array.isArray(footerMarks.ruralStayMarks)
+      ? footerMarks.ruralStayMarks.slice(0, 3)
+      : [footerMarks.ruralStayMark];
+    var markUrl = marks.some(function (mark) { return mark && mark.url; });
     var logoUrl = this.getLogo();
 
-    document.querySelectorAll('[data-footer-marks]').forEach(function (wrap) {
+    document.querySelectorAll('[data-footer-rural-stay-mark-wrap]').forEach(function (wrap) {
       wrap.style.display = markUrl ? '' : 'none';
     });
-    document.querySelectorAll('[data-footer-rural-stay-mark]').forEach(function (img) {
-      if (!markUrl) {
-        img.removeAttribute('src');
-        return;
-      }
-      img.src = markUrl;
-      img.alt = (mark.description && String(mark.description).trim()) || '농어촌민박사업자';
+    document.querySelectorAll('[data-footer-logo-wrap]').forEach(function (wrap) {
+      wrap.style.display = markUrl && logoUrl ? '' : 'none';
+    });
+    document.querySelectorAll('[data-footer-rural-stay-mark-wrap]').forEach(function (wrap) {
+      var images = wrap.querySelectorAll('[data-footer-rural-stay-mark]');
+      var count = marks.filter(function (mark) { return mark && mark.url; }).length;
+      images.forEach(function (img, index) {
+        var mark = marks[index];
+        var url = mark && mark.url ? String(mark.url) : '';
+        img.style.display = url ? 'inline-block' : 'none';
+        img.style.maxWidth = count > 1 ? 'calc((100% - ' + 12 * (count - 1) + 'px) / ' + count + ')' : '';
+        img.style.marginLeft = url && marks.slice(0, index).some(function (prev) { return prev && prev.url; }) ? '12px' : '';
+        if (!url) {
+          img.removeAttribute('src');
+          return;
+        }
+        img.src = url;
+        img.alt = (mark.description && String(mark.description).trim()) || '농어촌민박사업자';
+      });
     });
     document.querySelectorAll('[data-footer-logo]').forEach(function (img) {
       if (!markUrl || !logoUrl) {
-        img.style.display = 'none';
         img.removeAttribute('src');
         return;
       }
       img.src = logoUrl;
       img.alt = this.getPropertyName();
-      img.style.display = '';
     }, this);
   };
 

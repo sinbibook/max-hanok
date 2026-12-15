@@ -147,7 +147,7 @@ Math.round((sqm / 3.305785) * 10) / 10 + '평'; // 1평 = 3.305785㎡
 | -------------------- | -------------------------------- |
 | `roomtype_thumbnail` | 목록 카드 썸네일                 |
 | `roomtype_interior`  | 상세 히어로 슬라이더 / 교차 배너 |
-| `roomtype_exterior`  | 미사용                           |
+| `roomtype_exterior`  | 상세 조각컷 (교차 배너 / 패럴랙스 / 와이드) — 비면 interior |
 
 ### 외부 전경 — `getLandscapeImages()`
 
@@ -155,23 +155,31 @@ Math.round((sqm / 3.305785) * 10) / 10 + '평'; // 1평 = 3.305785㎡
 
 > ⚠️ **원본은 ABOUT 하위가 `펜션소개`(about.html) + `외경보기`(view.html) 2개인데, 백오피스 페이지 편집 화면은 8개뿐이라 대응 화면이 `main` 하나다.** 그래서 두 페이지를 `main.html` 하나로 병합했다. (D·F 도 같은 상황을 같은 방식으로 처리한 전례가 있다)
 >
-> **메뉴명은 `펜션소개` 를 유지하고 페이지 내용은 `about.html` + `view.html` 을 합친다.** 필기체 라벨(`About` / `Landscape`)은 전부 정적이고, `main.hero` 는 `.about_top` 인삿말이 가져간다.
->
-> | 데이터 소스                  | main.html 영역                                    |
-> | ---------------------------- | ------------------------------------------------- |
-> | `property.images[].exterior` | `.sub_visual_wide` 히어로 슬라이더 + `.about_img` 배너 |
-> | `main.hero`                  | `.about_top` 인삿말 (제목 · 본문 · 이미지 3장)    |
-> | `main.about[]`               | `.main_landscape` 갤러리 + `.main_pic` 문구·3분할 |
+> **메뉴명은 `펜션소개` 를 유지하고 페이지 내용은 `about.html` + `view.html` 을 합친다.** 필기체 라벨(`About` / `Landscape`)은 전부 정적이다. 데이터 배분은 아래 "숙소소개 이미지 칸" 을 따른다.
 
 ```
-main.about[].images[isSelected]  ← 블록 순서대로 평탄화 (중복 url 제거)
-  → 비면 main.hero.images[isSelected]
+main.about[] (조각컷 블록 제외) .images[isSelected]  ← 블록 순서대로 평탄화 (중복 url 제거)
+  → 비면 main.hero.images[isSelected] (배너 마커 제외)
   → 그래도 비면 getPropertyExteriorImages()
 ```
 
+### 숙소소개 이미지 칸 — `getMainExteriorImages()` / `getGreetImages()` (2026-10 운영 요청)
+
+백오피스 숙소소개 편집 화면에서 외경을 보고 고칠 수 있게 칸을 옮겼다. 화면에 나오는 사진·위치는 예전과 같다.
+
+| 백오피스 칸                                   | main.html 영역                                        | 원본                          |
+| --------------------------------------------- | ----------------------------------------------------- | ----------------------------- |
+| 메인 소개 섹션 이미지 (`main.hero.images`)    | `.sub_visual_wide` 히어로 슬라이더 + `.about_img` 배너 (`description:'about_banner'`, 없으면 [0]) | view.html 외경 슬라이드 + about.html 배너 |
+| 메인 소개 섹션 타이틀·설명                    | `.about_top` 인삿말 문구                              | about.html `.about_top`       |
+| 소개 섹션 조각컷 블록 (이미지 `description:'about_greet'`) | `.about_top` 인삿말 옆 이미지 3장 — 갤러리·3분할에서는 뺀다 | about.html `.about_top .img_box` |
+| 소개 섹션 나머지 블록                         | `.main_landscape` 갤러리 + `.main_pic` 문구·3분할      | about.html · view.html `.main_pic` |
+
+**예전 크롤 데이터 폴백** (`isLegacyMainLayout()`): 조각컷 블록이 없고 숙소 외경 칸(`customFields.property.images` 의 `property_exterior`)에 크롤 외경이 있으면 예전 배치로 읽는다 — 외경 = 숙소 외경 칸, 조각컷 = 메인 소개 섹션 이미지. 재임포트 전까지 화면이 그대로다.
+조각컷 블록이 없는 새 데이터(직접 만든 숙소)는 조각컷 자리에 외경 이미지를 쓴다. 메인 소개 섹션 이미지가 비면 숙소 외경 칸(숙소관리 DB 포함)으로 폴백한다.
+
 ### 숙소외경이미지 — `getPropertyExteriorImages()`
 
-백오피스 "숙소관리" 의 외경 사진. `main.html` 의 히어로 슬라이더(전부)와 `.about_img` WELCOME 배너(`[0]`)가 공유한다. `room.html` 의 `roomtype_interior` 배분 규약과 같은 방식이다.
+예전 크롤 데이터와 숙소관리 DB 의 외경 사진. 지금은 메인 소개 섹션 이미지가 없을 때의 폴백이다 (위 "숙소소개 이미지 칸").
 
 데이터 모양 두 가지를 모두 받는다.
 
@@ -201,7 +209,7 @@ property.images[] 중 category === 'property_exterior'  (평탄형)
 | `<meta name="google-site-verification">` | `homepage.seo.googleSiteVerification`     |
 | `<link rel="icon">` (파비콘)             | `homepage.images[0].logo[isSelected].url` |
 
-> **로고 이미지는 파비콘에만 쓴다.** A 의 헤더 로고는 이미지가 아니라 텍스트다(아래 header 항목 참조).
+> **기본정보 로고 이미지는 파비콘·푸터에만 쓴다.** 헤더 로고 이미지는 별도 칸(`index.gallery`)을 쓴다 (아래 header 항목 참조).
 
 ---
 
@@ -286,7 +294,24 @@ property.images[] 중 category === 'property_exterior'  (평탄형)
 | `.logo`  | 헤더 중앙 | 42px, 흰색, 2줄                     | `nameEn` + `<span>` `name` |
 | `.logo2` | 헤더 좌측 | 40px, `var(--color-secondary)`, 1줄 | `nameEn`                   |
 
-서체는 `--font-en-main` 하나로 제어된다. 로고 이미지(`homepage.images[0].logo`)는 **파비콘 주입에만** 쓴다.
+서체는 `--font-en-main` 하나로 제어된다. 로고 이미지가 있으면 텍스트 대신 이미지가 나간다 (아래).
+
+### 헤더 로고 이미지 — `index.gallery` 칸, 없으면 기본정보 로고
+
+원본 헤더가 이미지인 숙소(아그니초시매·에벤에셀펜션·자연과사람들)는 크롤러가 그 로고를 `pages.index.sections[0].gallery.images` 에 넣는다.
+A형은 `index.gallery` 를 안 써서 헤더 로고 칸으로 빌린다. 이 칸이 비어 있으면 기본정보 로고(`homepage.images[0].logo`)를 쓴다. 이미지가 있으면 `.logo` / `.logo2` 에 `.has-img` 가 붙어 텍스트 대신 이미지가 나가고, 둘 다 없으면 텍스트 그대로다.
+
+- **`index.gallery` 를 먼저 읽는다.** 크롤된 기본정보 로고는 대부분 원본 `.logo` 의 흰 로고이고 `index.gallery` 는 `.logo2` 의 원래 색 로고다. 그래서 두 칸이 다 차 있는 숙소에서 기본정보 로고만 바꾸면 헤더는 바뀌지 않는다(파비콘은 바뀐다).
+- **기본정보 로고는 `.logo2` 에서 검게 칠한다** (`.is-basic-logo`, `filter: brightness(0)`). 흰 로고가 흰 배경에서 사라지기 때문이다. 컬러 로고를 올려도 스크롤·모바일 헤더에서는 검은색으로 나온다.
+- **로고 한 장으로 두 자리** (E2 와 같은 방식). 원본은 흰 로고(`.logo`) + 어두운·컬러 로고(`.logo2`) 두 장인데 크롤러는 `.logo2`(원래 색)를 우선해 한 장만 넣는다.
+
+| 자리      | 보이는 때                        | 표시                                 | 크기                          |
+| --------- | -------------------------------- | ------------------------------------ | ----------------------------- |
+| `.logo`   | PC 최상단(투명 헤더)             | `filter: brightness(0) invert(1)` 흰색 | 최대 높이 80 / 폭 340         |
+| `.logo2`  | PC 스크롤(`.header.on`)          | 원래 색                              | 최대 높이 80 / 폭 260         |
+| `.logo2`  | 860px 이하                       | 원래 색                              | 최대 높이 50 / 폭 200 (높이 고정 안 함 — 가로로 긴 로고 비율 유지) |
+
+> 투명 배경이 아닌 사각 로고(JPG)는 `.logo` 에서 흰 사각형이 된다. 크롤로 들어오는 원본 로고는 투명 PNG 다.
 
 > 구현 함정: `reset.css` 가 `b` 태그에도 `font-family: var(--font-ko-sub)` 를 **직접** 지정하므로,
 > `<b data-property-name-en>` 은 부모 `.logo` 의 필기체를 덮어쓴다. `.header .logo a b` 에 en-main 을 재지정해야 한다.
@@ -307,6 +332,7 @@ property.images[] 중 category === 'property_exterior'  (평탄형)
 | ------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
 | `data-property-name-en`               | `.logo a b`, `.logo2 a`                                                        | `getPropertyNameEn()`                                                                                           |
 | `data-property-name`                  | `.logo a span`                                                                 | `property.name`                                                                                                 |
+| `data-header-logo`                    | `.logo .logo_img`, `.logo2 .logo_img`                                          | `index.gallery.images[isSelected][0]`, 없으면 기본정보 로고 — 있으면 텍스트 대신 이미지 (위 "헤더 로고 이미지" 참조)                   |
 | `data-rooms-submenu`                  | ROOMS `.depth_box` + aside `.depth_list`                                       | `customFields.roomtypes[]` → `./room.html?room_id={id}` (동적 생성, `미리보기` li 뒤)                           |
 | `data-special-submenu`                | SPECIAL `.depth_box` + aside                                                   | `property.facilities[]` → `./facility.html?id={id}` (컨테이너 비우고 동적 생성)                                 |
 | `data-booking-link`                   | RESERVE / 예약하기 / `.btn_hd_res` / `.aside_ico02`                            | `property.realtimeBookingId` (`getBookingUrl()`, href 직접 주입)                                                |
@@ -347,13 +373,15 @@ property.images[] 중 category === 'property_exterior'  (평탄형)
 | `data-footer-business-name`   | 업체명 `<span>`                    | `property.businessInfo.businessName`                                      |
 | `data-footer-representative`  | 대표자 `<span>`                    | `property.businessInfo.representativeName`                                |
 | `data-footer-business-number` | 사업자번호 `<span>`                | `property.businessInfo.businessNumber`                                    |
-| `data-ybs-button`             | 야놀자 YBS `<a>`                   | `property.ybsId` (없으면 `.privacy` 통째로 숨김)                          |
+| `.privacy` (첫 번째)          | 개인정보처리방침 `<a>`             | 정적 — `http://design.trip11.net/privacy/privacy_policy.html` (원본과 동일) |
+| `data-ybs-button`             | 야놀자 YBS `<a>` (푸터) · 헤더 YBS 버튼 · aside YBS 아이콘 | `property.ybsId` (없으면 숨김). 헤더 버튼은 다른 헤더 버튼처럼 스크롤 헤더(`.header.on`)에서만 보인다 — 원본 gagopaps.kr 배치. aside 아이콘은 `images/reser_w.png`(gagopaps 원본) |
+| `data-ybs-wrap`               | 헤더 `.btn_hd_res.ybs` · aside `li` | YBS 없으면 래퍼째 숨김(기본 숨김)                                        |
 | `data-booking-link`           | `.ft_btn_reserve` 실시간 예약 버튼 | `property.realtimeBookingId`                                              |
 | `.copy`                       | 카피라이트 문구                    | `property.tripProviderName` → 없으면 정적 문구                    |
 
 > ⚠️ **전화번호 소스 주의**: `businessInfo.businessPhone`(사업자 등록 전화번호)이 아니라 `property.contactPhone`(홈페이지 노출용 번호 배열)을 쓴다.
 >
-> ℹ️ 개인정보처리방침 링크는 JSON 에 숙소별 약관 URL 필드가 없어 제거했다. 카피라이트는 예시 사이트와 동일하게 트립일레븐 정적 문구로 노출한다.
+> ℹ️ 개인정보처리방침은 숙소별 값이 아니라 원본 두 사이트 모두 트립일레븐 공용 약관 URL 을 고정으로 건다. 그래서 매핑 없이 정적 링크로 둔다 (D · F · G 등 다른 템플릿과 같은 URL). 카피라이트는 `tripProviderName` 이 없으면 트립일레븐 정적 문구로 노출한다.
 
 ---
 
@@ -441,13 +469,15 @@ about[i] 기준으로 동적 생성 (li.landing_card > a):
 
 | data-\* 속성                     | 요소                                                     | JSON 경로                                                                   |
 | -------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `data-index-hero-video-wrap` / `data-index-hero-video` | `.vimeoWrap` (히어로 위 인트로 영상 밴드) | `index.signature.videos[isSelected][0]` — `signature.mediaType === 'video'` 일 때만 노출, 없으면 밴드째 숨김. A형은 signature 를 안 써서 영상 칸으로 쓴다 (원본 pumdaps.co.kr) |
 | `data-index-hero-slides`         | `.main_visual .swiper-wrapper`                           | `pages.index.sections[0].hero.images[isSelected]` (배경 슬라이드 동적 생성) |
 | `data-index-hero-title`          | `.main_txt_top strong`                                   | `index.hero.title` → 폴백 `getPropertyNameEn()`                             |
+| `data-index-hero-logo`           | `.main_txt_top .hero_logo`                               | `index.essence.images[isSelected][0]` — 있으면 WELCOME 줄·strong 대신 로고 (원본 히어로 표시명 자리가 이미지인 숙소만, 아그니초시매). 641px 이상 최대 420×220 / 640px 이하 200×105 |
 | `data-property-name-en`          | `.main_pic .pic_title`                                   | `getPropertyNameEn()`                                                       |
 | `data-index-hero-description`    | `.main_txt_top p`                                        | `hero.description` → 폴백 `property.subtitle` (`firstText`)                 |
 | `data-property-name`             | `.main_title p span`, `.land_btm p span`                 | `property.name`                                                             |
 | `data-index-room-slides`         | `.main_room .swiper-container_special .swiper-wrapper`   | `customFields.roomtypes[]` × `rooms[]` id 매칭                              |
-| `data-index-special-list`        | `.main_spe .spe_list`                                    | `property.facilities[]`                                                     |
+| `data-index-special-list`        | `.main_spe .spe_list`                                    | `property.facilities[0..2]` (최대 3개)                                       |
 | `data-index-landscape-slides`    | `.main_landscape .swiper-container_room .swiper-wrapper` | `getLandscapeImages()`                                                      |
 | `data-index-closing-images`      | `.main_pic .pic_list` (`img01`/`img02`/`img03`)          | `pages.index.sections[0].closing.images[isSelected][0..2]`                  |
 | `data-index-closing-title`       | `.main_pic .txt_box strong`                              | `closing.title` → 폴백 `"Welcome to {getPropertyNameEn()}"`                 |
@@ -470,15 +500,15 @@ roomtypes[i] 기준으로 동적 생성:
 ### `data-index-special-list` 항목 내부 구조
 
 ```
-property.facilities[i] 기준으로 동적 생성:
+property.facilities[0..2] 기준으로 동적 생성 (최대 3개, 3개 이하면 있는 만큼):
 - .parallax-window[data-parallax="scroll"][data-image-src={images[0].url}]
 - <a class="spe_in_txt" href="./facility.html?id={id}">
 - <strong> : firstText(nameEn, name)
-- <p>      : firstText(description)   ← 시설 설명
+- <p>      : nameEn 이 있을 때만 name, 없으면 숨김   ← 시설 설명은 쓰지 않는다
 ```
 
 > **`<p>` 는 원래 한글 시설명 자리였다.** 원본은 `strong`=영문명 / `p`=한글명 구조지만, `facilities[]` 에 `nameEn` 이 없는 응답이 일반적이라 `strong` 이 한글명으로 폴백되면서 `p` 가 같은 이름을 반복하게 된다.
-> 그래서 `p` 는 **시설 설명(`description`)** 을 쓴다. `nameEn` 이 실제로 있어 `strong` 이 영문일 때만 원본대로 `p` 에 한글명을 넣고, 둘 다 없으면 `p` 를 숨겨 중복 노출을 막는다.
+> 그래서 `nameEn` 이 실제로 있어 `strong` 이 영문일 때만 원본대로 `p` 에 한글명을 넣고, 아니면 `p` 를 숨겨 중복 노출을 막는다. **시설 설명(`description`)은 이 영역에 쓰지 않는다.**
 
 > ⚠️ **`.parallax-window` 에 `background-image` 를 직접 주지 말 것.** `.parallax-mirror` 가 `z-index:-100` 이라 요소 자신의 배경에 가려져 패럴랙스가 죽고 `cover` 크롭만 남는다.
 > CSS 폴백은 `common.js` 의 `initParallax()` 가 **`$.fn.parallax` 가 없을 때만** 건다.
@@ -506,6 +536,7 @@ p      : closing.description → BaseDataMapper.CLOSING_FALLBACK_DESC_HTML
 
 슬라이드는 매퍼가 동적 생성하므로, `mapPage()` 말미에서 `window.initIndexSwipers()` / `window.initParallax()` 를 호출한다.
 `window.TplSwiper.init(key, selector, options)` 는 같은 컨테이너에 인스턴스가 있으면 destroy 후 재생성하고, 슬라이드가 0개면 초기화하지 않는다.
+슬라이드 수가 한 화면 최대 칸 수(Room Preview 는 3)보다 적으면 **loop 를 끄고 칸 수를 슬라이드 수로 줄여** 영역 폭을 나눠 채운다 (1개면 100%, 2개면 50%씩). loop 를 켜 두면 빈칸을 복제 카드로 채워 객실 1개 숙소에서 같은 카드가 3장 보인다. 화살표는 Swiper 가 잠가(`swiper-button-lock`) 숨긴다. index / room / layout-map 의 Room Preview 가 모두 해당된다.
 
 | 키               | 대상                                     | 설정                                         |
 | ---------------- | ---------------------------------------- | -------------------------------------------- |
@@ -525,13 +556,13 @@ p      : closing.description → BaseDataMapper.CLOSING_FALLBACK_DESC_HTML
 
 | data-\* 속성                     | 요소                                                     | JSON 경로                                                                                |
 | -------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `data-main-hero-slides`          | `.sub_visual_box .swiper-wrapper`                        | `getPropertyExteriorImages()` — 숙소외경이미지 **전부**                                  |
+| `data-main-hero-slides`          | `.sub_visual_box .swiper-wrapper`                        | `getMainExteriorImages()` — 메인 소개 섹션 이미지 **전부** (배너 마커 제외)             |
 | `data-main-hero-title`           | `.about_top .about_txt_box strong`                       | `main.hero.title`                                                                        |
 | `data-main-hero-description`     | `.about_top .about_txt_box p`                            | `main.hero.description` → 폴백 `property.subtitle`                                       |
-| `data-main-hero-images`          | `.about_top .img_box`                                    | `main.hero.images[isSelected]` → `img01`(30%/450px) + `img02`·`img03`(22%/220px)         |
-| `data-main-exterior-banner`      | `.about_img .parallax-window`                            | `getExteriorBannerImage()` — `exterior` 중 `description:'about_banner'` (없으면 **[0]**) |
-| `data-main-landscape-slides`     | `.main_landscape .swiper-container_room .swiper-wrapper` | `getLandscapeImages()` — `main.about[].images` 평탄화                                    |
-| `data-main-about-blocks`         | `.main_pic`                                              | `main.about[]` 블록마다 `.about_txt_box(strong+p)` + `.pic_box>.pic_list(img01~03)` 생성 |
+| `data-main-hero-images`          | `.about_top .img_box`                                    | `getGreetImages()` — 소개 섹션 조각컷 블록 → `img01`(30%/450px) + `img02`·`img03`(22%/220px) |
+| `data-main-exterior-banner`      | `.about_img .parallax-window`                            | `getExteriorBannerImage()` — 메인 소개 섹션 중 `description:'about_banner'` (없으면 **[0]**) |
+| `data-main-landscape-slides`     | `.main_landscape .swiper-container_room .swiper-wrapper` | `getLandscapeImages()` — `main.about[].images` 평탄화 (조각컷 블록 제외)                 |
+| `data-main-about-blocks`         | `.main_pic`                                              | `main.about[]` (조각컷 블록 제외) 블록마다 `.about_txt_box(strong+p)` + `.pic_box>.pic_list(img01~03)` 생성 |
 | `data-index-closing-title`       | `.main_pic .txt_box strong`                              | `index.closing.title` → 폴백 `"Welcome to {getPropertyNameEn()}"`                        |
 | `data-index-closing-description` | `.main_pic .txt_box p`                                   | `index.closing.description` → 폴백 `CLOSING_FALLBACK_DESC_HTML`                          |
 
@@ -552,8 +583,8 @@ p      : closing.description → BaseDataMapper.CLOSING_FALLBACK_DESC_HTML
 
 | 원본 페이지          | 데이터 소스                  | main.html 영역                                    |
 | -------------------- | ---------------------------- | ------------------------------------------------- |
-| `view.html` 슬라이더 | `property.images[].exterior` | `.sub_visual_wide` 히어로 + `.about_img` 배너     |
-| `about.html` 상단    | `main.hero`                  | `.about_top` 인삿말 (제목 · 본문 · 이미지 3장)    |
+| `view.html` 슬라이더 | `main.hero.images`           | `.sub_visual_wide` 히어로 + `.about_img` 배너     |
+| `about.html` 상단    | `main.hero` 문구 + 조각컷 블록 | `.about_top` 인삿말 (제목 · 본문 · 이미지 3장)    |
 | `about.html`+`view.html` 본문 | `main.about[]`      | `.main_landscape` 갤러리 + `.main_pic` 문구·3분할 |
 | —                    | `index.closing`              | 맨 아래 Welcome 밴드 (index / room 과 공유)       |
 
@@ -631,12 +662,12 @@ p      : closing.description → BaseDataMapper.CLOSING_FALLBACK_DESC_HTML
 | `data-room-size-pyeong`                       | 표 `td` (PC only)                                        | `rooms[j].size`(㎡) → `toPyeong()`                           |
 | `data-room-amenities`                         | `.table_text li span` (PC+모바일)                        | `rooms[j].amenities.join(', ')`                              |
 | `data-booking-url`                            | `a.btn_reserve`                                          | `property.realtimeBookingId`                                 |
-| `data-room-bnr-images`                        | 1차 `.sub_img_box li` **2개 고정**                       | interior `[0..1]`                                            |
+| `data-room-bnr-images`                        | 1차 `.sub_img_box li` **2개 고정**                       | 조각컷 `[0..1]`                                              |
 | `data-room-bnr-title`                         | `.txt_box strong`                                        | `getPropertyNameEn()` 고정 — 원본과 동일. 객실명이 아니다    |
-| `data-room-bnr-description`                   | `.txt_box p` (배너·와이드 공용)                          | interior `image.description` → 폴백 `BNR_FALLBACK_DESC_HTML` |
-| `data-room-parallax`                          | `.room_parallax .parallax-window`                        | interior `[2]` → 폴백 `[0]`                                  |
-| `data-room-gallery`                           | 2차 `.sub_img_box li` **2개 고정**                       | interior `[3..4]`                                            |
-| `data-room-wide-image`                        | `.sub_img_box_wide .img`                                 | interior `[5]` → 폴백 `[1]`                                  |
+| `data-room-bnr-description`                   | `.txt_box p` (배너·와이드 공용)                          | interior `[0].description` (자리 표시면 무시) → 폴백 `BNR_FALLBACK_DESC_HTML` |
+| `data-room-parallax`                          | `.room_parallax .parallax-window`                        | 조각컷 `[2]` → 폴백 `[0]`                                    |
+| `data-room-gallery`                           | 2차 `.sub_img_box li` **2개 고정**                       | 조각컷 `[3..4]`                                              |
+| `data-room-wide-image`                        | `.sub_img_box_wide .img`                                 | 조각컷 `[5]` → 폴백 `[1]`                                    |
 | `data-room-hello-title`                       | `.sub_img_box_wide .txt_box strong`                      | `"Hello, {getPropertyNameEn()}"` (원본 카피)                 |
 | `data-index-closing-title` / `-description`   | `.room_parallax .txt_box`                                | `index.closing.*` (index/main 과 공유)                       |
 | `data-room-floorplan-section`                 | `.room_floorplan`                                        | 평면도 이미지가 없으면 섹션 전체 미노출                      |
@@ -655,30 +686,25 @@ p      : closing.description → BaseDataMapper.CLOSING_FALLBACK_DESC_HTML
 
 > `strong` 을 객실명으로 바꾸지 않는다. 원본 사이트가 이 자리를 고정 라벨로 쓰며, 객실명은 아래 `.sub_title2 h3` 에서 크게 다시 노출된다. `.sub_visual_wide .main_txt_top strong` 은 정적 영문이므로 `--font-en-main` 단독이다.
 
-### interior 이미지 배분
+### 객실 이미지 배분 — 히어로는 내부 이미지, 조각컷은 컨셉 및 외경 (2026-10 운영 요청)
 
-`roomtype_interior[isSelected]` 를 슬롯별로 나눠 쓴다. 이미지가 모자라면 **앞에서부터 순환**해 빈 칸을 남기지 않는다.
+| 백오피스 객실 설정 칸 | 영역 |
+| --- | --- |
+| 내부 이미지 (`roomtype_interior`) | 히어로 슬라이더 **전부** (`sortOrder` 순) · 목록 카드 썸네일 폴백 |
+| 컨셉 및 외경 (`roomtype_exterior`) | 조각컷 6자리 — 순서(`sortOrder`)가 곧 자리 |
 
-> ⚠️ **`roomtype_interior` 는 배열 순서와 `sortOrder` 가 서로 다른 뜻이다.**
->
-> | | 의미 | 쓰는 곳 |
-> | --- | --- | --- |
-> | 배열 순서 | 원본이 슬롯마다 고른 사진 순서 | 교차 배너 · 패럴랙스 · 와이드 |
-> | `sortOrder` | 원본 히어로 노출 순서 (`1..N`) | 히어로 슬라이더 · 목록 카드 썸네일 |
->
-> 원본은 슬롯마다 관리자가 고른 사진이라 순서에 규칙이 없다 (동궁: 배너1=`6,4` · 패럴랙스=`5` · 배너2=`10,9` · 와이드=`7`). 그래서 크롤러가 슬롯 순서대로 배열을 깔고 `sortOrder` 에 히어로 순서를 담는다.
->
-> `getRoomtypeImages()` 는 **배열 순서를 보존**한다 (`isSelected` 필터만). 순서가 필요한 쪽은 `sortRoomtypeImages()` 로 직접 정렬한다 — 히어로와 썸네일 두 곳뿐이다.
+| 컨셉 및 외경 순서 | 자리 표시 (`description`) | 영역 |
+| --- | --- | --- |
+| 1, 2 | `room_bnr1:0`, `room_bnr1:1` | 교차 배너 #1 (li 2개 고정) |
+| 3 | `room_parallax:0` | 패럴랙스 밴드 |
+| 4, 5 | `room_bnr2:0`, `room_bnr2:1` | 교차 배너 #2 (li 2개 고정) |
+| 6 | `room_wide:0` | 와이드 이미지 |
 
-| 영역            | 사용 범위                    |
-| --------------- | ---------------------------- |
-| 히어로 슬라이더 | **전부** (`sortOrder` 순)    |
-| 교차 배너 #1    | `[0..1]` (li 2개 고정)       |
-| 패럴랙스 밴드   | `[2]`                        |
-| 교차 배너 #2    | `[3..4]` (li 2개 고정)       |
-| 와이드 이미지   | `[5]`                        |
+- 자리 표시가 있으면 표시가 우선이고, 없으면 `sortOrder` 순서로 자리를 정한다. 모자라면 **앞에서부터 순환**해 빈 칸을 남기지 않는다.
+- 원본은 슬롯마다 관리자가 고른 사진이라 순서에 규칙이 없고 대개 히어로 사진을 다시 쓴다 (동궁: 배너1=`6,4` · 패럴랙스=`5` · 배너2=`10,9` · 와이드=`7`). 그래서 같은 사진이 내부 이미지와 컨셉 및 외경 양쪽에 있다.
+- **컨셉 및 외경이 비면 예전처럼 내부 이미지로 채운다** — 예전 크롤 데이터는 조각컷이 내부 이미지 안에 자리 표시(`room_bnr1:0` 등)로 들어 있다. 이 표시는 배너 문구로 쓰지 않는다 (예전에는 `room_parallax:0` 이 문구로 찍혔다).
 
-원본 레이아웃이 `li` 2개 고정이라 개수를 늘리지 않는다. 백오피스에서 이미지를 몇 장 올려도 페이지 길이가 일정하게 유지되고, 나머지는 히어로 슬라이더에서 전부 노출된다. `roomtype_exterior` 는 쓰지 않는다.
+원본 레이아웃이 `li` 2개 고정이라 개수를 늘리지 않는다. 백오피스에서 이미지를 몇 장 올려도 페이지 길이가 일정하게 유지된다.
 
 ### 객실 평면도
 

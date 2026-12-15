@@ -58,7 +58,8 @@
   // MAPPER: property.usageGuide → [data-reservation-info]
   ReservationMapper.prototype.mapInfo = function () {
     var prop = this.getProperty();
-    var usageGuide = this.cleanText(prop.usageGuide);
+    // ⚠️ usageGuide 뒤에 붙는 채널 문구 블록은 걷어낸다 (base-mapper stripChannelBlocks)
+    var usageGuide = this.cleanText(this.stripChannelBlocks(prop.usageGuide));
 
     var self = this;
     document.querySelectorAll('[data-reservation-info]').forEach(function (el) {

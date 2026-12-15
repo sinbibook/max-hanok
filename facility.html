@@ -24,7 +24,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta property="og:type" content="website" />
-    <title data-page-title>맥스 한옥펜션 - 시설안내</title>
+    <title data-page-title>Max 한옥 - 시설안내</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" type="text/css" href="styles/theme.css" />
     <link rel="stylesheet" type="text/css" href="styles/reset.css" />
@@ -36,18 +36,21 @@
     />
     <!-- Open Graph Meta Tags for Social Media -->
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="맥스 한옥펜션 - 시설안내" />
+  <meta property="og:title" content="Max 한옥 - 시설안내" />
   
   <meta property="og:image" content="https://bookingplay-media-fred.s3.amazonaws.com/item_images/2021/12/06/kOscAnHqKp4e.jpg" />
   <meta property="og:url" content="https://max-hanok.com" />
 
   <!-- Twitter Card Meta Tags -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="맥스 한옥펜션 - 시설안내" />
+  <meta name="twitter:title" content="Max 한옥 - 시설안내" />
   
   <meta name="twitter:image" content="https://bookingplay-media-fred.s3.amazonaws.com/item_images/2021/12/06/kOscAnHqKp4e.jpg" />
   <meta name="naver-site-verification" content="fqwffqwqfqwf" />
   <meta name="google-site-verification" content="fqwegwegggwegewgwegweg" />
+<!-- external-scripts:start -->
+<script language="javascript" src="https://prevent-fraud-click.autodabid.com/pfc.js?pi=RC1-1750727951" charset="utf-8"></script>
+<!-- external-scripts:end -->
 </head>
 
   <body oncontextmenu="return false;" onselectstart="return false" ondragstart="return false;">
@@ -111,10 +114,15 @@
                 <li class="img"></li>
               </ul>
 
-              <div class="sub_img_box_wide">
+              <div class="sub_img_box_wide" data-special-wide-box>
                 <!-- data-* 속성 : data-special-wide-image -->
                 <div class="img" data-special-wide-image></div>
               </div>
+
+              <!-- data-* 속성 : data-special-single-image
+                   시설 이미지가 1장이면 위 교차 배너·와이드 대신 이 칸만 쓴다.
+                   원본 special7.html(.month_img) 처럼 자르지 않고 원본 비율 그대로 노출 -->
+              <div class="month_img" data-special-single-image style="display: none"></div>
             </div>
           </div>
           <!--// sub_cont -->
