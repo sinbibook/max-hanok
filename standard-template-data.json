@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "version": "1.326.0",
-    "generatedAt": "2026-12-15T09:21:47.155166023Z",
+    "version": "1.327.0",
+    "generatedAt": "2026-12-15T09:24:52.078496880Z",
     "templateType": "trip_a",
     "propertyId": "373324d8-f2fb-4cb1-a8b1-9fc3d7796624",
     "homepageId": "7a63a9df-3f9d-4b54-93bc-4d208f8c2b8c"
@@ -2963,6 +2963,9 @@
       "footer": {
         "ruralStayMark": null,
         "ruralStayMarks": [ ]
+      },
+      "externalScripts": {
+        "head": "<script>\n            var smipHomeCode = \"smip20250509S0155T8507\";\n        </script>\n        <script src=\"//miracleintip.com/smip_log.js\"></script>\n        <noscript><img src=\"//miracleintip.com/ip_collect/insert.html?smipHomeCode=smip20250509S0155T8507\" style=\"display:none;width:0;height:0;\" referrerpolicy=\"unsafe-url\"></noscript>"
       }
     }
   }
